@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تورفين — منظّم حياتك</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="claude:search" content="منظّم شخصي بالعربي فيه مهام وقوائم ملاحظات وتنبيهات وقفل برقم سري وبوت أوامر بسيط. البيانات محفوظة على جهاز المستخدم.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#12302b;--mut:#587069;--acc:#0f6e5c;--on:#fff;--sun:#f2b134;--line:#d3e0db;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c1a;--card:#182a27;--ink:#e6f1ee;--mut:#94ada6;--acc:#4cc3a8;--on:#08201b;--line:#29413c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c1a;--card:#182a27;--ink:#e6f1ee;--mut:#94ada6;--acc:#4cc3a8;--on:#08201b;--line:#29413c}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif}
+main{max-width:620px;margin:auto;padding:14px 14px 90px}
+header{display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:1.8rem}h1 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sun);margin-inline-start:6px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;max-width:100%}
+textarea{width:100%;min-height:70px}button{cursor:pointer}.go{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.row>input{flex:1;min-width:140px}
+.item{display:flex;gap:10px;align-items:start;background:var(--card);border-inline-start:6px solid var(--acc);border-radius:12px;padding:12px;margin:8px 0}.item:nth-child(even){border-inline-start-color:var(--sun)}.item input{width:20px;height:20px;accent-color:var(--acc)}h1 svg{width:34px;height:34px;vertical-align:middle;margin-inline-end:8px}
+.item div{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}.item small{display:block;color:var(--mut)}.done div{text-decoration:line-through;opacity:.6}
+.item button{border:0;padding:2px 8px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:120px;border:0}nav button[aria-current=true]{background:var(--acc);color:var(--on)}
+.msg{background:var(--card);border-radius:14px;padding:8px 12px;margin:6px 0;width:fit-content;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}.me{background:var(--acc);color:var(--on);margin-inline-start:auto}
+#lock,#alarm{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:24px;text-align:center}
+[hidden]{display:none!important}.note{color:var(--mut);font-size:.88rem}
+</style>
+</head>
+<body>
+<div id="lock" hidden>
+ <h1>تورفين مقفول<i></i></h1>
+ <input id="pin" type="password" inputmode="numeric" placeholder="الرقم السري" aria-label="الرقم السري">
+ <button class="go" id="unlock">افتح</button>
+ <p id="lockMsg" role="status"></p>
+ <button id="forgot">نسيت الرقم؟</button>
+</div>
+<div id="alarm" hidden role="alertdialog"><h1>⏰</h1><h2 id="alarmText"></h2><button class="go" id="alarmOk">تمام</button></div>
+<main id="app">
+<header><h1><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0f6e5c"/><circle cx="398" cy="108" r="42" fill="#f2b134"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="34"><path d="M382 190l-26 28-18-16M382 292l-26 28-18-16" stroke="#f2b134"/><path d="M290 205H130M290 307H170M382 405H220" stroke="#fff"/></g></svg>تورفين</h1><button id="lockNow">🔒 قفل</button></header>
+<p class="note" id="summary"></p>
+
+<section data-v="tasks">
+ <div class="row"><input id="task" placeholder="مهمة جديدة" aria-label="مهمة جديدة"><button class="go" id="addTask">ضيف</button></div>
+ <div id="tasks"></div>
+</section>
+
+<section data-v="notes" hidden>
+ <div class="row"><select id="list" aria-label="القائمة"></select><input id="newList" placeholder="اسم قائمة جديدة"><button id="addList">ضيف قائمة</button></div>
+ <textarea id="note" placeholder="اكتب ملاحظتك" aria-label="ملاحظة"></textarea>
+ <div class="row"><button class="go" id="addNote">احفظ الملاحظة</button><input id="search" placeholder="دوّر في كل الملاحظات"></div>
+ <div id="notes"></div>
+</section>
+
+<section data-v="rems" hidden>
+ <div class="row"><input id="remText" placeholder="أفكّرك بإيه؟"><input id="remAt" type="datetime-local" aria-label="الميعاد"><select id="remRep" aria-label="التكرار"><option value="0">مرة واحدة</option><option value="1">كل يوم</option></select><button class="go" id="addRem">ضيف تنبيه</button></div>
+ <p class="note">التنبيه بيشتغل طول ما التطبيق مفتوح. للمواعيد المهمة استخدم منبّه الموبايل كمان.</p>
+ <div id="rems"></div>
+</section>
+
+<section data-v="bot" hidden>
+ <div id="chat" aria-live="polite"></div>
+ <div class="row"><input id="say" placeholder="مثلا: ذكرني أشرب مية بعد 10 دقايق"><button class="go" id="send">ابعت</button></div>
+</section>
+
+<section data-v="set" hidden>
+ <h2>حسابي</h2>
+ <div class="row"><input id="uName" placeholder="اسمك" aria-label="اسمك"><input id="uMail" type="email" placeholder="إيميلك" aria-label="إيميلك" dir="ltr"><button class="go" id="reg">سجّل</button></div>
+ <p class="note" id="who" role="status"></p>
+ <p class="note">التسجيل بيتحفظ على جهازك بس: ما بيرسل إيميل تأكيد وما بيزامن بين الأجهزة.</p>
+ <h2>المشاركة</h2>
+ <div class="row"><button class="go" id="share">شارك التطبيق</button></div>
+ <input id="link" readonly dir="ltr" aria-label="رابط التطبيق" style="width:100%">
+ <p class="note" id="shareMsg" role="status"></p>
+ <h2>القفل</h2>
+ <div class="row"><input id="newPin" type="password" inputmode="numeric" placeholder="رقم سري (4 أرقام على الأقل)"><button class="go" id="savePin">فعّل القفل</button><button id="noPin">الغي القفل</button></div>
+ <p class="note">القفل بيمنع اللي ماسك موبايلك من الفتح، لكنه مش تشفير قوي. متحفظش هنا باسوردات البنك.</p>
+ <h2>النسخة الاحتياطية</h2>
+ <textarea id="backup" placeholder="هنا تظهر النسخة، أو الصق نسخة قديمة" dir="ltr"></textarea>
+ <div class="row"><button id="export">اعرض وانسخ</button><button id="import">استرجع</button></div>
+ <p class="note" id="setMsg" role="status"></p>
+</section>
+</main>
+<nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id),KEY='rattib-v1';
+const empty=()=>({tasks:[],lists:['عامة'],notes:[],rems:[],pin:'',user:null});
+let db=empty(),saved=true;
+try{db={...db,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){saved=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){saved=false}render()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const when=t=>new Date(t).toLocaleString('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+
+function row(box,text,sub,onDel,onTick,done){
+ const d=document.createElement('div');d.className='item'+(done?' done':'');
+ if(onTick){const c=document.createElement('input');c.type='checkbox';c.checked=done;c.onchange=onTick;d.append(c)}
+ const t=document.createElement('div');t.textContent=text;
+ if(sub){const s=document.createElement('small');s.textContent=sub;t.append(s)}
+ const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','امسح');x.onclick=onDel;
+ d.append(t,x);box.append(d)}
+const drop=(k,id)=>()=>{db[k]=db[k].filter(i=>i.id!==id);save()};
+
+function render(){
+ ['tasks','notes','rems'].forEach(k=>$(k).textContent='');
+ db.tasks.forEach(t=>row($('tasks'),t.text,'',drop('tasks',t.id),()=>{t.done=!t.done;save()},t.done));
+ const cur=$('list').value||db.lists[0];$('list').textContent='';
+ db.lists.forEach(l=>$('list').add(new Option(l,l,false,l===cur)));
+ const q=$('search').value.trim();
+ db.notes.filter(n=>q?n.text.includes(q):n.list===$('list').value).forEach(n=>row($('notes'),n.text,q?n.list:'',drop('notes',n.id)));
+ [...db.rems].sort((a,b)=>a.at-b.at).forEach(r=>row($('rems'),r.text,when(r.at)+(r.daily?' — كل يوم':''),drop('rems',r.id)));
+ for(const[k,m]of[['tasks','مفيش مهام. ضيف أول واحدة.'],['notes','مفيش ملاحظات هنا.'],['rems','مفيش تنبيهات.']])if(!$(k).children.length)$(k).textContent=m;
+ $('who').textContent=db.user?'مسجّل باسم '+db.user.name+' — '+db.user.email:'لسه ما سجّلت.';
+ $('summary').textContent=saved?`${db.user?'أهلا '+db.user.name+'، ':''}عندك ${db.tasks.filter(t=>!t.done).length} مهام و${db.rems.length} تنبيهات`:'المتصفح مانع الحفظ: بياناتك هتضيع لما تقفل الصفحة.';
+}
+
+const addTask=text=>{db.tasks.unshift({id:uid(),text});save()};
+const addNote=(text,list)=>{db.notes.unshift({id:uid(),text,list});save()};
+const addRem=(text,at,daily)=>{db.rems.push({id:uid(),text,at,daily});save();
+ try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}};
+const val=id=>{const v=$(id).value.trim();return v};
+const clear=id=>$(id).value='';
+$('addTask').onclick=()=>{if(val('task')){addTask(val('task'));clear('task')}};
+$('addNote').onclick=()=>{if(val('note')){addNote(val('note'),$('list').value);clear('note')}};
+$('addList').onclick=()=>{const n=val('newList');if(n&&!db.lists.includes(n)){db.lists.push(n);clear('newList');save();$('list').value=n;render()}};
+$('list').onchange=$('search').oninput=render;
+$('addRem').onclick=()=>{const at=new Date($('remAt').value).getTime();
+ if(!val('remText')||!(at>Date.now())){$('remText').placeholder='اكتب النص واختار ميعاد جاي';return}
+ addRem(val('remText'),at,$('remRep').value==='1');clear('remText');clear('remAt')};
+
+function say(text,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=text;$('chat').append(d);d.scrollIntoView({block:'nearest'})}
+function bot(raw){
+ const s=raw.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));let m;
+ if(m=s.match(/^(?:ذكرني|فكرني)\s+(?:ب|إني |اني )?(.+?)\s+بعد\s+(\d+)?\s*(دقيق|دقايق|دقيقة|ساع)/)){
+  const at=Date.now()+(+m[2]||1)*(m[3]==='ساع'?36e5:6e4);addRem(m[1],at);return'تمام، هفكّرك '+when(at)}
+ if(m=s.match(/^(?:ذكرني|فكرني)\s+(.+?)\s+الساع[ةه]\s+(\d{1,2})(?::(\d\d))?\s*(صباحا|الصبح|مساء|بالليل|العصر|الظهر)?/)){
+  let h=+m[2],min=+(m[3]||0),p=m[4];if(h>23||min>59)return'الميعاد ده مش مظبوط.';
+  if(p&&/مساء|بالليل|العصر|الظهر/.test(p)&&h<12)h+=12;if(p&&/صباحا|الصبح/.test(p)&&h===12)h=0;
+  const next=x=>{const d=new Date();d.setHours(x,min,0,0);if(d<=Date.now())d.setDate(d.getDate()+1);return d.getTime()};
+  const at=!p&&h>0&&h<=12?Math.min(next(h%12),next(h%12+12)):next(h);addRem(m[1],at);return'تمام، هفكّرك '+when(at)}
+ if(m=s.match(/^(?:مهمة|ضيف مهمة)[:\s]+(.+)/)){addTask(m[1]);return'ضفت المهمة ✅'}
+ if(m=s.match(/^(?:ملاحظة|احفظ)[:\s]+([\s\S]+)/)){addNote(m[1],db.lists[0]);return'حفظتها في «'+db.lists[0]+'» 📝'}
+ if(/مهامي|المهام/.test(s))return db.tasks.filter(t=>!t.done).map(t=>'• '+t.text).join('\n')||'مفيش مهام مستنياك.';
+ if(/تنبيهاتي|التنبيهات/.test(s))return db.rems.map(r=>'• '+r.text+' — '+when(r.at)).join('\n')||'مفيش تنبيهات.';
+ return'أنا بفهم الأوامر دي:\nذكرني أشرب مية بعد 10 دقايق\nذكرني أذاكر الساعة 8 بالليل\nمهمة: أدفع الفاتورة\nملاحظة: رقم العداد 123\nمهامي\nتنبيهاتي'}
+$('send').onclick=()=>{const t=val('say');if(!t)return;clear('say');say(t,true);say(bot(t))};
+for(const[i,b]of[['task','addTask'],['say','send'],['pin','unlock'],['newList','addList']])$(i).onkeydown=e=>{if(e.key==='Enter')$(b).click()};
+
+const NAV={tasks:'✅ مهام',notes:'📝 قوائم',rems:'⏰ تنبيه',bot:'🤖 بوت',set:'⚙️ ضبط'};
+const show=v=>{document.querySelectorAll('section').forEach(s=>s.hidden=s.dataset.v!==v);[...$('nav').children].forEach(b=>b.setAttribute('aria-current',b.dataset.v===v))};
+for(const v in NAV){const b=document.createElement('button');b.textContent=NAV[v];b.dataset.v=v;b.onclick=()=>show(v);$('nav').append(b)}
+
+async function hash(p){try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return[...new Uint8Array(h)].join('.')}catch(e){return'p.'+btoa(p)}}
+const lock=()=>{$('lock').hidden=false;$('app').hidden=$('nav').hidden=true;clear('pin')};
+const open=()=>{$('lock').hidden=true;$('app').hidden=$('nav').hidden=false};
+$('lockNow').onclick=()=>{if(db.pin)lock();else show('set')};
+$('unlock').onclick=async()=>{if(await hash($('pin').value)===db.pin){$('lockMsg').textContent='';open()}else $('lockMsg').textContent='الرقم غلط، جرّب تاني.'};
+let sure=false;
+$('forgot').onclick=()=>{if(!sure){sure=true;$('forgot').textContent='اضغط تاني لمسح كل البيانات والبدء من جديد';return}db=empty();sure=false;$('forgot').textContent='نسيت الرقم؟';save();open()};
+$('savePin').onclick=async()=>{const p=$('newPin').value;if(!/^\d{4,}$/.test(p)){$('setMsg').textContent='اكتب 4 أرقام على الأقل.';return}db.pin=await hash(p);clear('newPin');save();$('setMsg').textContent='القفل اتفعّل.'};
+$('noPin').onclick=()=>{db.pin='';save();$('setMsg').textContent='القفل اتلغى.'};
+$('export').onclick=()=>{const{pin,...d}=db;$('backup').value=JSON.stringify(d);$('backup').select();
+ try{navigator.clipboard.writeText($('backup').value).then(()=>$('setMsg').textContent='اتنسخت.').catch(()=>$('setMsg').textContent='انسخ النص المحدد يدوي.')}catch(e){$('setMsg').textContent='انسخ النص المحدد يدوي.'}};
+$('import').onclick=()=>{try{const d=JSON.parse($('backup').value);if(!['tasks','lists','notes','rems'].every(k=>Array.isArray(d[k])))throw 0;db={...d,pin:db.pin};save();$('setMsg').textContent='رجّعت بياناتك.'}catch(e){$('setMsg').textContent='النسخة دي مش مظبوطة. الصقها كاملة.'}};
+
+$('reg').onclick=()=>{const name=val('uName'),email=val('uMail');if(!name||!/^\S+@\S+\.\S+$/.test(email)){$('who').textContent='اكتب اسمك وإيميل صحيح.';return}db.user={name,email};clear('uName');clear('uMail');save()};
+$('share').onclick=async()=>{const url=$('link').value;
+ try{await navigator.share({title:'تورفين',url});return}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);$('shareMsg').textContent='الرابط اتنسخ.'}catch(e){$('link').select();$('shareMsg').textContent='انسخ الرابط المحدد.'}};
+let queue=[],ac;
+addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}});
+function beep(){try{const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start();o.stop(ac.currentTime+.6)}catch(e){}}
+function ring(){if(!queue.length){$('alarm').hidden=true;return}$('alarmText').textContent=$('lock').hidden?queue[0]:'عندك تنبيه. افتح القفل.';$('alarm').hidden=false}
+$('alarmOk').onclick=()=>{queue.shift();ring()};
+setInterval(()=>{const now=Date.now(),due=db.rems.filter(r=>r.at<=now);if(!due.length)return;
+ due.forEach(r=>{queue.push(r.text);try{if(Notification.permission==='granted')new Notification('تورفين',{body:db.pin?'عندك تنبيه':r.text})}catch(e){}
+  if(r.daily)while(r.at<=now)r.at+=864e5});
+ db.rems=db.rems.filter(r=>r.at>now);save();beep();ring()},1000);
+
+$('link').value=location.href.split('#')[0];
+render();show('tasks');if(db.pin)lock();
+</script>
+</body>
+</html>
