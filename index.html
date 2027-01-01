@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تورفين — منظّم حياتك</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6e5c">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta name="claude:search" content="منظّم شخصي بالعربي فيه مهام وقوائم ملاحظات وتنبيهات وقفل برقم سري وبوت أوامر بسيط. البيانات محفوظة على جهاز المستخدم.">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
@@ -153,7 +155,8 @@ for(const v in NAV){const b=document.createElement('button');b.textContent=NAV[v
 async function hash(p){try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return[...new Uint8Array(h)].join('.')}catch(e){return'p.'+btoa(p)}}
 const lock=()=>{$('lock').hidden=false;$('app').hidden=$('nav').hidden=true;clear('pin')};
 const open=()=>{$('lock').hidden=true;$('app').hidden=$('nav').hidden=false};
-$('lockNow').onclick=()=>{if(db.pin)lock();else show('set')};
+$('lockNow').onclick=()=>{if(db.pin)lock();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});else show('set')};
 $('unlock').onclick=async()=>{if(await hash($('pin').value)===db.pin){$('lockMsg').textContent='';open()}else $('lockMsg').textContent='الرقم غلط، جرّب تاني.'};
 let sure=false;
 $('forgot').onclick=()=>{if(!sure){sure=true;$('forgot').textContent='اضغط تاني لمسح كل البيانات والبدء من جديد';return}db=empty();sure=false;$('forgot').textContent='نسيت الرقم؟';save();open()};
@@ -179,6 +182,7 @@ setInterval(()=>{const now=Date.now(),due=db.rems.filter(r=>r.at<=now);if(!due.l
 
 $('link').value=location.href.split('#')[0];
 render();show('tasks');if(db.pin)lock();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
